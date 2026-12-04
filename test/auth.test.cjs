@@ -35,8 +35,7 @@ test('sign-in start shows the code and keeps the device code only in secure stor
 
   assert.deepStrictEqual(w.store('signin'), { userCode: 'ABCD-EFGH', uri: 'https://simkl.com/pin', uriComplete: 'https://simkl.com/pin?user_code=ABCD-EFGH', expiresAt: NOW + 900000, interval: 5 });
   assert.strictEqual(w.secure.get('device_code'), 'dev-secret-1');
-  const shown = (await w.action('watch_data')).text;
-  assert.ok(!shown.includes('dev-secret-1'), 'PKJS sees the device code');
+  for (const [key, value] of w.local) assert.ok(!value.includes('dev-secret-1'), key + ' holds the device code');
 });
 
 test('starting again while the code is live shows the same code without a new request', async () => {
@@ -253,32 +252,26 @@ test('state reports the account, settings, status, permissions and version', asy
   assert.strictEqual(s.version, require('../package.json').version);
 });
 
-test('watch_data gives PKJS what the watch shows, and none of the secrets', async () => {
+test('localStorage, which PKJS reads, keeps the last good sync time and none of the secrets', async () => {
   const w = signedIn();
-  w.setSettings({ syncTimes: [420, 1200] });
   await w.syncAll('manual');
-  const data = JSON.parse((await w.action('watch_data')).text);
-  assert.deepStrictEqual(data.account, { name: 'syl' });
-  assert.strictEqual(data.signin, null);
-  assert.strictEqual(data.status.ok, true);
-  assert.strictEqual(data.status.lastOkAt, NOW);
-  assert.deepStrictEqual(data.syncTimes, [420, 1200]);
-  assert.deepStrictEqual(data.items.map((i) => i.pinId), ['tv-100-1-1']);
-  const text = JSON.stringify(data);
-  ['at1', 'rt1'].forEach((secret) => { assert.ok(!text.includes('"' + secret + '"'), secret); });
+  assert.strictEqual(w.store('sync_status').ok, true);
+  assert.strictEqual(w.store('sync_status').lastOkAt, NOW);
+  assert.deepStrictEqual(w.store('upcoming').items.map((i) => i.pinId), ['tv-100-1-1']);
+  for (const [key, value] of w.local) {
+    ['at1', 'rt1'].forEach((secret) => { assert.ok(!value.includes('"' + secret + '"'), key + ' holds ' + secret); });
+  }
 
   // A failed sync keeps the time of the last good one; signing out forgets it.
   w.hook = () => new TypeError('fetch failed');
   w.advance(2 * MIN);
   await w.action('sync', { reason: 'manual' });
-  const failed = JSON.parse((await w.action('watch_data')).text).status;
-  assert.strictEqual(failed.state, 'offline');
-  assert.strictEqual(failed.lastOkAt, NOW);
+  assert.strictEqual(w.store('sync_status').state, 'offline');
+  assert.strictEqual(w.store('sync_status').lastOkAt, NOW);
   w.hook = null;
   await w.config({ type: 'signout' });
-  const out = JSON.parse((await w.action('watch_data')).text);
-  assert.strictEqual(out.account, null);
-  assert.strictEqual(out.status.lastOkAt, 0);
+  assert.strictEqual(w.store('account'), null);
+  assert.strictEqual(w.store('sync_status').lastOkAt, 0);
 });
 
 test('state drops a sign-in code that has expired', async () => {

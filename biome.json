@@ -38,8 +38,7 @@
                   "window": "The plugin engine has no browser globals.",
                   "self": "The plugin engine has no browser globals.",
                   "document": "The plugin engine has no browser globals.",
-                  "location": "The plugin engine has no browser globals.",
-                  "localStorage": "On Android, PKJS overwrites the plugin's localStorage. Keep plugin state in Pebble.secureStorage."
+                  "location": "The plugin engine has no browser globals."
                 }
               }
             }

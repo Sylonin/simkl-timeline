@@ -2,7 +2,7 @@
 
 A Pebble watch app that puts upcoming episodes and movie releases from the user's Simkl lists on the Pebble timeline. `README.md` describes what users see. `docs/design.md` describes how the parts work together, the message protocol, storage and pin ids. When a change alters something `docs/design.md` describes, update it in the same commit.
 
-The app needs the Core Devices Pebble app 1.18 or later with plugins turned on. Rebble and older Pebble apps can't run it.
+The app needs the Core Devices Pebble app 2.1.0 or later. Rebble and older Pebble apps can't run it.
 
 ## Layout
 
@@ -56,19 +56,19 @@ Setup problems seen on this machine:
 - Plugin: run `npm test`, and add or change a test in `test/` for new behaviour. The emulator doesn't enforce the plugin engine's limits, so the tests are the only check of them.
 - Watch app: build, install, take a screenshot and press through the changed screens. Check emery first, then one platform from each display group: basalt (colour), chalk or gabbro (round), diorite (black and white). Check aplite when memory use changes. The build prints each platform's free heap; aplite has about 6.8 KB.
 - PKJS and settings page: install on the emulator and open the page with `pebble emu-app-config`. The browser ignores `pebblejs://close#`, so the page stays open after Save.
-- The emulator can't show pins inserted by the plugin, a pin's Mark watched button (`pluginAction`), or Android's `localStorage` behaviour. Those need the real Pebble app. Report them as unverified.
+- The emulator can't show pins inserted by the plugin or a pin's Mark watched button (`pluginAction`). Those need the real Pebble app. Report them as unverified.
 
 ## Rules that are easy to break
 
 ### Plugin engine
 
 - No timers and no browser globals. On Android, `setTimeout`, `setInterval`, `navigator`, `window`, `document` and similar throw "not available to plugins". iOS doesn't have them. When the plugin has to wait, it saves its progress and answers `wait:<ms>` (actions) or `retryAfterMs` (settings page), and the caller waits.
-- No `localStorage`. PKJS shares it, and on Android PKJS writes its own stale copy back when it stops. Plugin state lives in `Pebble.secureStorage`. PKJS gets what the watch shows from the `watch_data` action.
+- Plugin state goes in `localStorage`, which PKJS shares and reads directly. Credentials (tokens, the device code) go in `Pebble.secureStorage`, which PKJS can't read. This needs Pebble app 2.1.0: before it, PKJS on Android wrote its own stale copy of `localStorage` back when it stopped ([mobileapp#497](https://github.com/coredevices/mobileapp/issues/497)).
 - No state in variables between requests. The Pebble app starts the script fresh for every request.
 - An action gets 20 seconds. `sync` stops starting new steps after `STEP_BUDGET_MS` (12 s) and answers `more`, and PKJS calls it again.
 - Treat only a `TypeError` from `fetch` as "offline".
-- `insertTimelinePin`, `deleteTimelinePin` and `pluginAction` need Pebble app 1.18. On 1.17 the plugin runs without them, so tell the user to update the Pebble app, not to turn plugins on.
-- `test/world.cjs` reproduces these limits: getters that throw for timers, browser globals and `localStorage`, and a fresh vm context for every call. Keep it in step with the real engine.
+- `insertTimelinePin`, `deleteTimelinePin` and `pluginAction` need Pebble app 1.18. When they are missing, the plugin reports `needs_update` and tells the user to update the Pebble app.
+- `test/world.cjs` reproduces these limits: getters that throw for timers and browser globals, `localStorage` and secure storage that persist between calls, and a fresh vm context for every call. Keep it in step with the real engine.
 
 ### Simkl API terms
 

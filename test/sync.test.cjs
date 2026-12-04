@@ -411,7 +411,7 @@ test('a Pebble app without timeline pins is told to update, and no request is ma
   w.pinApi = false;
   const r = await w.action('sync', { reason: 'manual' });
   assert.strictEqual(r.error.code, 'PLUGIN_UNAVAILABLE');
-  assert.match(r.error.message, /1\.18/);
+  assert.match(r.error.message, /2\.1\.0/);
   assert.strictEqual(w.store('sync_status').state, 'needs_update');
   assert.strictEqual(w.calls.length, 0);
 });

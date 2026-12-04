@@ -9,7 +9,7 @@ Each pin has a **Mark watched** button that records the episode or movie in your
 
 ## Requirements
 
-- The Pebble app from Core Devices, version 1.18 or later, with plugins turned on (**Settings → Plugins → Plugins / permissions preview**). Simkl Timeline does its work in a plugin, and plugins need that switch.
+- The Pebble app from Core Devices, version 2.1.0 or later. Simkl Timeline does its work in a plugin, which needs that version.
 - A Simkl account.
 - Any Pebble: aplite, basalt, chalk, diorite, emery, flint and gabbro builds are included.
 

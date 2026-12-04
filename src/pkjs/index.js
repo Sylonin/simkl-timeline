@@ -1,5 +1,5 @@
 // Bridge between the watch app (AppMessage) and the Simkl Timeline plugin (Pebble.invokeAction).
-// The plugin owns all Simkl logic and its own storage; this file asks it for what the watch shows.
+// The plugin owns all Simkl logic and writes what the watch shows to localStorage; this file reads it.
 var qrcode = require('qrcode-generator');
 
 var PLUGIN_UUID = '4b7b70e6-67aa-4071-a811-2c4f6cfa316f';
@@ -35,7 +35,7 @@ var INVOKE_GUARD_MS = 30000;
 var NACK_RETRIES = 2;
 var SIGNIN_MAX_FAILURES = 3;
 
-var TEXT_PLUGINS = 'Turn on plugins in the Pebble app (Settings \u2192 Plugins), version 1.18 or later';
+var TEXT_PLUGINS = 'Simkl Timeline needs the Pebble app, version 2.1.0 or later.';
 var TEXT_SIGNED_OUT = 'Sign in to Simkl to see your shows.';
 var TEXT_PERMISSION = 'Allow Simkl Timeline in the Pebble app permissions.';
 var TEXT_OFFLINE = 'No connection to Simkl. Try again later.';
@@ -233,39 +233,20 @@ function invoke(action, args, callback) {
   }
 }
 
-// What the plugin last reported through watch_data: { account, signin, status, syncTimes, items }.
-// The plugin's storage is private, and on Android this file's localStorage is a copy that the
-// plugin's writes never reach. The copy kept here shows the last list at once on the next launch.
-var data = load('pkjs.data');
-
-function fetchData(callback) {
-  invoke('watch_data', {}, function (result) {
-    if (result.ok) {
-      try {
-        data = JSON.parse(result.text);
-        save('pkjs.data', data);
-      } catch (_e) {
-        result = { ok: false, code: 'UNKNOWN', message: '' };
-      }
-    }
-    callback(result);
-  });
-}
-
 // Maps a failed action result to a watch status: {state, text}.
 function errorToStatus(result) {
   var code = result.code;
   var message = result.message || '';
   if (code === 'PLUGIN_UNAVAILABLE') {
     // The plugin runs, but this Pebble app is too old for it: the plugin says so in its status.
-    var why = data && data.status;
+    var why = load('sync_status');
     return { state: ST_NEEDS_PLUGINS, text: why && why.state === 'needs_update' && why.message ? why.message : TEXT_PLUGINS };
   }
   if (code === 'AUTH_REQUIRED') return { state: ST_SIGNED_OUT, text: TEXT_SIGNED_OUT };
   if (code === 'PERMISSION_DENIED') return { state: ST_PERMISSION, text: message || TEXT_PERMISSION };
   if (code === 'TIMEOUT') return { state: ST_ERROR, text: TEXT_TIMEOUT };
   if (code === 'RATE_LIMITED') return { state: ST_ERROR, text: TEXT_BUSY };
-  var stored = data && data.status;
+  var stored = load('sync_status');
   if (stored && stored.state === 'offline') return { state: ST_OFFLINE, text: message || TEXT_OFFLINE };
   return { state: ST_ERROR, text: message || TEXT_ERROR };
 }
@@ -273,13 +254,14 @@ function errorToStatus(result) {
 // Watch status
 
 function lastSyncSeconds() {
-  var at = data && data.status && data.status.lastOkAt;
+  var status = load('sync_status');
+  var at = status && status.lastOkAt;
   return typeof at === 'number' && at > 0 ? Math.floor(at / 1000) : 0;
 }
 
 function storedStatus() {
-  var status = data && data.status;
-  if (!data || !data.account) return { state: ST_SIGNED_OUT, text: TEXT_SIGNED_OUT };
+  if (!load('account')) return { state: ST_SIGNED_OUT, text: TEXT_SIGNED_OUT };
+  var status = load('sync_status');
   if (!status) return { state: ST_READY, text: '' };
   var message = status.message || '';
   switch (status.state) {
@@ -303,9 +285,10 @@ function sendStatus(status) {
 
 var sentSchedule = '';
 
-// Only times the plugin reported: guessed defaults would overwrite the watch's own copy.
+// Only times the plugin stored: guessed defaults would overwrite the watch's own copy.
 function sendSchedule(onlyIfChanged) {
-  var times = data && data.syncTimes;
+  var settings = load('settings');
+  var times = settings && settings.syncTimes;
   if (!times) return;
   var msg = {
     Cmd: CMD_SCHEDULE,
@@ -328,7 +311,8 @@ function itemFlags(item) {
 }
 
 function itemMessages() {
-  var items = data && Array.isArray(data.items) ? data.items.slice(0, MAX_ITEMS) : [];
+  var upcoming = load('upcoming');
+  var items = upcoming && Array.isArray(upcoming.items) ? upcoming.items.slice(0, MAX_ITEMS) : [];
   var messages = [];
   for (var i = 0; i < items.length; i++) {
     var item = items[i];
@@ -406,28 +390,11 @@ function runSync(reason) {
     }
   }
 
-  // Asks the plugin what the run left behind, then shows it. A plugin that hung would not answer
-  // that either.
-  function complete(result) {
-    if (!result.ok && result.code === 'TIMEOUT') {
-      finish(errorToStatus(result));
-      return;
-    }
-    fetchData(function () {
-      if (!result.ok) {
-        finish(errorToStatus(result));
-        return;
-      }
-      var stored = storedStatus();
-      finish(stored.state === ST_SIGNED_OUT ? { state: ST_READY, text: '' } : stored);
-    });
-  }
-
   function step() {
     calls++;
     invoke('sync', { reason: reason }, function (result) {
       if (!result.ok) {
-        complete(result);
+        finish(errorToStatus(result));
         return;
       }
       // 'more': call again now. 'wait:<ms>': the plugin can't wait itself (no timers there), so we do.
@@ -438,7 +405,8 @@ function runSync(reason) {
         else step();
         return;
       }
-      complete(result);
+      var stored = storedStatus();
+      finish(stored.state === ST_SIGNED_OUT ? { state: ST_READY, text: '' } : stored);
     });
   }
 
@@ -496,31 +464,27 @@ function startSignin() {
       signinFailure(result);
       return;
     }
-    // The code's link and timings are in the plugin's storage.
-    fetchData(function () {
-      if (generation !== signinGeneration) return;
-      var signin = data && data.signin;
-      if (!signin || !signin.uriComplete) {
-        signinResult(2, 'Could not start sign-in. Try again.');
-        return;
-      }
-      var qr;
-      try {
-        qr = makeQr(signin.uriComplete);
-      } catch (_e) {
-        signinResult(2, 'Could not make the QR code. Use the code instead.');
-        return;
-      }
-      enqueue([{
-        Cmd: CMD_SIGNIN_CODE,
-        Code: truncateUtf8(signin.userCode || result.text, 24),
-        Expires: Math.floor(signin.expiresAt / 1000),
-        QrSize: qr.size,
-        QrData: qr.data
-      }]);
-      var interval = Math.max(1, signin.interval || 5);
-      pollSignin(generation, signin.expiresAt, interval, 0);
-    });
+    var signin = load('signin');
+    if (!signin || !signin.uriComplete) {
+      signinResult(2, 'Could not start sign-in. Try again.');
+      return;
+    }
+    var qr;
+    try {
+      qr = makeQr(signin.uriComplete);
+    } catch (_e) {
+      signinResult(2, 'Could not make the QR code. Use the code instead.');
+      return;
+    }
+    enqueue([{
+      Cmd: CMD_SIGNIN_CODE,
+      Code: truncateUtf8(signin.userCode || result.text, 24),
+      Expires: Math.floor(signin.expiresAt / 1000),
+      QrSize: qr.size,
+      QrData: qr.data
+    }]);
+    var interval = Math.max(1, signin.interval || 5);
+    pollSignin(generation, signin.expiresAt, interval, 0);
   });
 }
 
@@ -537,11 +501,9 @@ function pollSignin(generation, expiresAt, interval, failures) {
       if (result.ok && result.text === 'pending') {
         pollSignin(generation, expiresAt, interval, 0);
       } else if (result.ok && result.text === 'approved') {
-        fetchData(function () {
-          var account = data && data.account;
-          signinResult(0, account && account.name ? 'Signed in as ' + account.name : 'Signed in');
-          requestSync('manual', true);
-        });
+        var account = load('account');
+        signinResult(0, account && account.name ? 'Signed in as ' + account.name : 'Signed in');
+        requestSync('manual', true);
       } else if (result.ok && result.text === 'expired') {
         signinResult(1, 'The code expired. Try again.');
       } else if (!result.ok && result.code !== 'AUTH_REQUIRED' && result.code !== 'PLUGIN_UNAVAILABLE' &&
@@ -564,7 +526,7 @@ function markWatched(payload) {
   invoke('mark_watched', args, function (result) {
     if (result.ok) {
       enqueue([{ Cmd: CMD_RESULT, State: 0, Text: truncateUtf8(result.text || 'Marked watched', 96) }]);
-      fetchData(function () { sendItems(false); });
+      sendItems(false);
       return;
     }
     var status = errorToStatus(result);
@@ -583,20 +545,10 @@ function onHello(payload) {
     sendStatus({ state: ST_NEEDS_PLUGINS, text: TEXT_PLUGINS });
     return;
   }
-  // The last list at once; the plugin's answer replaces it.
-  if (data) {
-    sendSchedule(false);
-    sendStatus(storedStatus());
-    sendItems(wakeup);
-  }
-  fetchData(function (result) {
-    if (result.ok) {
-      sendSchedule(true);
-      sendStatus(storedStatus());
-      sendItems(false);
-    }
-    requestSync(wakeup ? 'scheduled' : 'open', false);
-  });
+  sendSchedule(false);
+  sendStatus(storedStatus());
+  sendItems(wakeup);
+  requestSync(wakeup ? 'scheduled' : 'open', false);
 }
 
 function onSync(payload) {
@@ -611,15 +563,9 @@ function onRefresh() {
     sendStatus({ state: ST_NEEDS_PLUGINS, text: TEXT_PLUGINS });
     return;
   }
-  fetchData(function (result) {
-    if (!result.ok) {
-      sendStatus(errorToStatus(result));
-      return;
-    }
-    sendSchedule(true);
-    sendStatus(storedStatus());
-    sendItems(false);
-  });
+  sendSchedule(true);
+  sendStatus(storedStatus());
+  sendItems(false);
 }
 
 Pebble.addEventListener('configmessage', function (e) {

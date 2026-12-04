@@ -64,8 +64,7 @@ static const char *prv_message_text(void) {
   const char *phone = model_text();
   switch (state) {
     case StateNeedsPlugins:
-      return phone[0] ? phone
-                      : "Turn on plugins in the Pebble app (Settings > Plugins). Version 1.18 or later is needed.";
+      return phone[0] ? phone : "Simkl Timeline needs the Pebble app, version 2.1.0 or later.";
     case StatePermission:
       return phone[0] ? phone : "Simkl Timeline needs permission. Allow it in the Pebble app.";
     case StateOffline:

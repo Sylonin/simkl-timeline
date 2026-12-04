@@ -188,10 +188,9 @@
   <div id="pluginPanel" hidden>
     <div class="card">
       <h2 class="panel-title" id="pluginTitle">Plugins are not available</h2>
-      <p id="pluginText">Simkl Timeline needs plugins, which are part of Pebble app 1.18 and later.</p>
+      <p id="pluginText">Simkl Timeline needs the Pebble app, version 2.1.0 or later.</p>
       <ol id="pluginSteps">
-        <li>Update the Pebble app to version 1.18 or later.</li>
-        <li>Open Settings → Plugins and turn plugins on.</li>
+        <li>Update the Pebble app to version 2.1.0 or later.</li>
         <li>Open this page again.</li>
       </ol>
       <button id="retry" type="button" class="wide">Try again</button>
@@ -609,7 +608,7 @@
     var message = status && status.message ? status.message : '';
     if (key === 'signed_out') hint = 'Connect your Simkl account above.';
     else if (key === 'permission') hint = (message ? message + ' ' : '') + 'Open the Simkl Timeline page in the Pebble app and allow the permissions it asks for.';
-    else if (key === 'needs_update') hint = 'Plugins are on, but timeline pins need the Pebble app version 1.18 or later. Update the Pebble app.';
+    else if (key === 'needs_update') hint = 'Timeline pins need the Pebble app version 2.1.0 or later. Update the Pebble app.';
     else if (key === 'offline') hint = 'Simkl could not be reached. Check your phone\'s internet connection, then tap Sync now.';
     else if (key === 'error') hint = message || 'The last sync failed. Tap Sync now to try again.';
     $('stateHint').textContent = hint;
@@ -817,7 +816,7 @@
     var hasPebble = typeof Pebble !== 'undefined';
     $('pluginTitle').textContent = hasPebble ? 'The plugin did not answer' : 'Open this page from the Pebble app';
     $('pluginText').textContent = hasPebble
-      ? 'Simkl Timeline needs plugins, which are part of Pebble app 1.18 and later. They have to be turned on.'
+      ? 'Simkl Timeline needs the Pebble app, version 2.1.0 or later.'
       : 'This settings page only works inside the Pebble app.';
     show('pluginSteps', hasPebble);
     show('retry', hasPebble);
@@ -837,7 +836,7 @@
         applyState(state, false);
       }).catch(function (err) {
         showPluginMissing();
-        $('pluginText').textContent = 'The plugin did not answer: ' + errorText(err) + ' Make sure plugins are on (Pebble app 1.18 or later, Settings → Plugins).';
+        $('pluginText').textContent = 'The plugin did not answer: ' + errorText(err) + ' Make sure the Pebble app is version 2.1.0 or later.';
       });
     });
   }
