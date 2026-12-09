@@ -15,7 +15,7 @@ Each pin has a **Mark watched** button that records the episode or movie in your
 
 ## Getting started
 
-1. Install Simkl Timeline from the Pebble appstore in the Pebble app, or open `simkl-timeline.pbw` with the Pebble app. Allow the permissions it asks for: Internet access to `api.simkl.com` and `data.simkl.in`, and Timeline.
+1. Install [Simkl Timeline from the Pebble appstore](https://apps.repebble.com/f8f9f42df2954a38a1cb7a56) in the Pebble app, or open `simkl-timeline.pbw` with the Pebble app. Allow the permissions it asks for: Internet access to `api.simkl.com` and `data.simkl.in`, and Timeline.
 2. Open Simkl Timeline on the watch and choose **Sign in to Simkl**. Scan the QR code with your phone, or go to `simkl.com/pin` and enter the code, then press **Allow**. You can also sign in from the app's settings page in the Pebble app.
 3. The first sync runs straight away. After that, the watch syncs once a day by itself (at 06:00 unless you change it), and again whenever you open the app.
 
