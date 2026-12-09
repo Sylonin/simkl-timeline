@@ -2,6 +2,7 @@
   "name": "simkl-timeline",
   "author": "Sylonin",
   "version": "1.2.0",
+  "license": "GPL-3.0-only",
   "description": "Puts upcoming episodes and movie releases from your Simkl lists on the Pebble timeline.",
   "keywords": [
     "pebble-app"

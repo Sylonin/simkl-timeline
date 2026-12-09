@@ -74,3 +74,7 @@ pebble publish --non-interactive --category daily \
 `pebble publish` builds the app, creates the listing and publishes the release at once; the appstore has no review queue. Upload the banner in the [Developer Dashboard](https://developer.repebble.com/dashboard), the only place to edit a listing after it exists. For a later release, raise the version, then run `pebble publish --non-interactive --no-gif-all-platforms --release-notes "…"`. Add `--screenshots appstore/screenshots/*.png --replace-screenshots` when the screenshots changed.
 
 Data from [Simkl](https://simkl.com). Simkl Timeline is not made by Simkl.
+
+## License
+
+Simkl Timeline is free software under the GNU General Public License, version 3. See `LICENSE`.
