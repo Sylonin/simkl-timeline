@@ -12,9 +12,10 @@ The app needs the Core Devices Pebble app 2.1.0 or later. Rebble and older Pebbl
 | `src/pkjs/index.js` | PebbleKit JS on the phone | Bridge between the watch (AppMessage) and the plugin (`Pebble.invokeAction`). Draws the sign-in QR code with `qrcode-generator`. |
 | `src/plugin/index.js` | plugin engine on the phone | All Simkl logic: sign-in, list sync, schedules, timeline pins, Mark watched. |
 | `src/config.html` | bundled settings page | One file with inline script. Talks to the plugin through `Pebble.sendMessage('plugin', …)`. |
-| `test/` | Node | Plugin tests. `world.cjs` is the fake phone and the fake Simkl. |
+| `test/` | Node | Plugin tests. `world.cjs` is the fake phone and the fake Simkl; `appstore/screenshots.cjs` uses it too. |
 | `package.json` | | Manifest: uuid, platforms, permissions, plugin actions, message keys, resources. |
-| `resources/images/`, `appstore/` | | Launcher icons and store icons (see Icons). |
+| `resources/images/` | | Launcher icons (see Icons). |
+| `appstore/` | Node, emulator | Appstore listing: text, store icons, banner, screenshots and the script that captures them (see Appstore). |
 | `devenv.nix`, `devenv.yaml`, `.envrc` | | Dev shell: Node.js, pebble-tool, the emulator's libraries, linters, git hooks. |
 | `.clang-tidy`, `biome.json` | | Linter settings for the C and the JS, HTML and CSS (see Linters). |
 
@@ -35,6 +36,7 @@ pebble screenshot --emulator emery --no-open --scale 3 /tmp/shot.png
 pebble emu-button --emulator emery click select   # back, up, select, down; --duration, --repeat
 pebble emu-app-config --emulator emery --uuid 4b7b70e6-67aa-4071-a811-2c4f6cfa316f   # the bundled settings page
 pebble kill && pebble wipe                    # stop a stuck emulator and clear its storage
+node appstore/screenshots.cjs emery           # store screenshots; no platform means all seven
 ```
 
 Setup problems seen on this machine:
@@ -104,6 +106,15 @@ Setup problems seen on this machine:
 - `package.json` lists the icon twice, split by `targetPlatforms`, because only the black-and-white entry has `memoryFormat: 1Bit`. Only one entry may set `menuIcon: true`: the SDK rejects a second one even when the platform lists don't overlap, although the SDK guide's example sets it twice. Both entries are named `IMAGE_MENU_ICON`, so every platform gets the icon.
 - Store icons: `appstore/icon.svg` is the source. Render `icon-small.png` (80×80) and `icon-large.png` (144×144) from it with `rsvg-convert -w 80 -h 80 appstore/icon.svg -o appstore/icon-small.png`, and pass them to `pebble publish --icon-small … --icon-large …`.
 - The aplite emulator has no launcher, so the aplite icon can only be checked on a watch.
+
+## Appstore
+
+- `appstore/` holds the listing: `description.txt`, the store icons, `banner.svg` with its render `banner.png` (720×320), and `screenshots/<platform>_<n>-<screen>.png`. README's "Appstore listing" has the publish commands. `pebble publish` makes a release live at once, with no review, so run it only when the user asks.
+- Store screenshots must be exactly the display size, without a watch frame, at most five per platform: 144×168 on aplite, basalt, diorite and flint, 180×180 on chalk, 200×228 on emery, 260×260 on gabbro. `pebble screenshot` at its default scale gives these sizes.
+- Rerun `node appstore/screenshots.cjs` after changing a screen it captures (timeline pin, list, detail, glance), after `pebble build`. Then render the banner again, because it shows `emery_3-list.png`: `rsvg-convert appstore/banner.svg -o appstore/banner.png`. The script restarts each platform's emulator with empty storage and takes about a minute per platform. It doesn't use `pebble kill` or `pebble wipe`, which would stop or clear the emulators of every platform, including ones another project is using.
+- The emulator can't sync: its plugin host has no `insertTimelinePin`, so the plugin answers `needs_update`. The script runs the plugin on demo data in `test/world.cjs`, runs PKJS on the result, and sends the watch the last STATUS and the item messages PKJS sent. It never replays `READY`: the watch would say hello again, and PKJS's real answer would replace the list status with "Check the Pebble app".
+- The demo data are real airings from Simkl's public calendar files, kept as days after the capture day, which starts at 18:00.
+- `pebble send-app-message` keeps only the last `--int` or `--string` flag. List every pair after one flag.
 
 ## Conventions
 

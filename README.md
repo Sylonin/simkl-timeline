@@ -15,7 +15,7 @@ Each pin has a **Mark watched** button that records the episode or movie in your
 
 ## Getting started
 
-1. Install `simkl-timeline.pbw` and allow the permissions it asks for: Internet access to `api.simkl.com` and `data.simkl.in`, and Timeline.
+1. Install Simkl Timeline from the Pebble appstore in the Pebble app, or open `simkl-timeline.pbw` with the Pebble app. Allow the permissions it asks for: Internet access to `api.simkl.com` and `data.simkl.in`, and Timeline.
 2. Open Simkl Timeline on the watch and choose **Sign in to Simkl**. Scan the QR code with your phone, or go to `simkl.com/pin` and enter the code, then press **Allow**. You can also sign in from the app's settings page in the Pebble app.
 3. The first sync runs straight away. After that, the watch syncs once a day by itself (at 06:00 unless you change it), and again whenever you open the app.
 
@@ -49,5 +49,28 @@ npm test                           # plugin tests (node --test test/*.test.cjs)
 ```
 
 See `docs/design.md` for how the parts fit together.
+
+### Appstore listing
+
+`appstore/` holds the Pebble appstore listing:
+
+- `description.txt`: the listing text;
+- `icon-small.png` (80×80) and `icon-large.png` (144×144), rendered from `icon.svg`;
+- `screenshots/`: five screens per platform, four on aplite, which has no app glance;
+- `banner.png` (720×320), rendered from `banner.svg`.
+
+`node appstore/screenshots.cjs [platform ...]` recaptures the screenshots in the emulators after `pebble build`, in about a minute per platform. It restarts each platform's emulator with empty storage. Render the banner afterwards, because it shows the emery list: `rsvg-convert appstore/banner.svg -o appstore/banner.png`.
+
+Publish the first release with your Pebble developer account (Google, GitHub or Apple sign-in):
+
+```sh
+pebble login
+pebble publish --non-interactive --category daily \
+  --description "$(cat appstore/description.txt)" \
+  --icon-small appstore/icon-small.png --icon-large appstore/icon-large.png \
+  --screenshots appstore/screenshots/*.png --release-notes "First release."
+```
+
+`pebble publish` builds the app, creates the listing and publishes the release at once; the appstore has no review queue. Upload the banner in the [Developer Dashboard](https://developer.repebble.com/dashboard), the only place to edit a listing after it exists. For a later release, raise the version, then run `pebble publish --non-interactive --no-gif-all-platforms --release-notes "…"`. Add `--screenshots appstore/screenshots/*.png --replace-screenshots` when the screenshots changed.
 
 Data from [Simkl](https://simkl.com). Simkl Timeline is not made by Simkl.

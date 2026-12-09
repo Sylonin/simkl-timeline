@@ -1,0 +1,13 @@
+Simkl Timeline puts the upcoming episodes and movie releases from your Simkl lists on your Pebble timeline.
+
+- New episodes of the TV shows and anime on your Watching and Plan to Watch lists, at their air time. On Hold is optional.
+- Release days of the movies on your Plan to Watch list: in cinemas, digitally or both, for your country.
+- A Mark watched button on each pin records the episode or movie in your Simkl history.
+- The app lists everything coming up in the next 7, 14 or 30 days, and its glance in the launcher shows the next airing.
+- Optional reminders, at the start or up to an hour before.
+
+Sign in by scanning a QR code on the watch, or by entering a code at simkl.com/pin. After that, the watch syncs by itself once or twice a day, at times you choose, and again whenever you open the app.
+
+Needs the Pebble app from Core Devices, version 2.1.0 or later, and a Simkl account.
+
+Data from Simkl (simkl.com). Simkl Timeline is not made by Simkl.
