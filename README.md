@@ -57,9 +57,9 @@ See `docs/design.md` for how the parts fit together.
 - `description.txt`: the listing text;
 - `icon-small.png` (80×80) and `icon-large.png` (144×144), rendered from `icon.svg`;
 - `screenshots/`: five screens per platform, four on aplite, which has no app glance;
-- `banner.png` (720×320), rendered from `banner.svg`.
+- `banners/<platform>.png` (720×320): one banner per platform, each showing that platform's list screen, rendered by `banners.cjs`.
 
-`node appstore/screenshots.cjs [platform ...]` recaptures the screenshots in the emulators after `pebble build`, in about a minute per platform. It restarts each platform's emulator with empty storage. Render the banner afterwards, because it shows the emery list: `rsvg-convert appstore/banner.svg -o appstore/banner.png`.
+`node appstore/screenshots.cjs [platform ...]` recaptures the screenshots in the emulators after `pebble build`, in about a minute per platform. It restarts each platform's emulator with empty storage. Render the banners afterwards, because they show the list screenshots: `node appstore/banners.cjs [platform ...]`.
 
 Publish the first release with your Pebble developer account (Google, GitHub or Apple sign-in):
 
@@ -71,7 +71,7 @@ pebble publish --non-interactive --category daily \
   --screenshots appstore/screenshots/*.png --release-notes "First release."
 ```
 
-`pebble publish` builds the app, creates the listing and publishes the release at once; the appstore has no review queue. Upload the banner in the [Developer Dashboard](https://developer.repebble.com/dashboard), the only place to edit a listing after it exists. For a later release, raise the version, then run `pebble publish --non-interactive --no-gif-all-platforms --release-notes "…"`. Add `--screenshots appstore/screenshots/*.png --replace-screenshots` when the screenshots changed.
+`pebble publish` builds the app, creates the listing and publishes the release at once; the appstore has no review queue. Upload each platform's banner in the [Developer Dashboard](https://developer.repebble.com/dashboard), which can also edit a listing after it exists. The store shows each watch the banner and screenshots of its own platform. For a later release, raise the version, then run `pebble publish --non-interactive --no-gif-all-platforms --release-notes "…"`. Add `--screenshots appstore/screenshots/*.png --replace-screenshots` when the screenshots changed.
 
 Data from [Simkl](https://simkl.com). Simkl Timeline is not made by Simkl.
 
