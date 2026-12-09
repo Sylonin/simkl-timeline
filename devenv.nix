@@ -91,7 +91,7 @@ in
     venv = {
       enable = true;
       quiet = true;
-      requirements = "pebble-tool==5.1.2";
+      requirements = "pebble-tool==5.3.0";
     };
   };
 
